@@ -403,3 +403,51 @@ footer img { object-fit:contain; border-radius:8px; background:#080808; padding:
   .back-button { width:100%; }
   .font-controls { justify-content:center; }
 }
+
+/* Módulos integrados: capas destacadas e navegação visual consistente */
+.category-card.app-module {
+  grid-column: span 3;
+  min-height: 196px;
+  height: 196px;
+  background: linear-gradient(125deg,#294a55,#142b35);
+  border: 1px solid rgba(197,164,107,.35);
+  box-shadow: 0 12px 28px rgba(28,24,18,.16);
+}
+.category-card.app-module img {
+  inset: 0 auto 0 0;
+  width: 42%;
+  height: 100%;
+  padding: 10px;
+  object-fit: contain;
+  object-position: center;
+  background: linear-gradient(145deg,#315b68,#142e39);
+  transition: transform .35s ease, filter .35s ease;
+}
+.category-card.app-module:hover img { transform: scale(1.035); filter: brightness(1.07); }
+.category-card.app-module .card-shade {
+  background: linear-gradient(90deg,rgba(20,43,51,0) 0%,rgba(20,43,51,.05) 34%,#172f38 45%,#172f38 100%);
+}
+.category-card.app-module .card-content {
+  left: 46%; right: 16px; top: 50%; bottom: auto; transform: translateY(-50%);
+}
+.category-card.app-module .card-content strong {
+  font-size: clamp(18px,1.65vw,23px); line-height: 1.15; font-weight: 600; text-wrap: balance;
+}
+.category-card.app-module .card-content small {
+  margin-top: 9px; font-size: 12px; line-height: 1.45; color: #e8dfcf;
+}
+.category-card.app-module::after {
+  content: "ABRIR MÓDULO  ↗";
+  position: absolute; z-index: 2; left: 46%; right: 14px; bottom: 15px;
+  color: #dfbd79; font: 700 9px/1 Arial,sans-serif; letter-spacing: .13em;
+}
+@media (max-width:700px) {
+  .category-card.app-module {
+    grid-column: 1 / -1; min-height: 150px; height: 150px;
+  }
+  .category-card.app-module img { width: 42%; padding: 8px; }
+  .category-card.app-module .card-content { left: 45%; right: 13px; }
+  .category-card.app-module .card-content strong { font-size: clamp(17px,4.7vw,21px); }
+  .category-card.app-module .card-content small { font-size: 11px; margin-top: 6px; }
+  .category-card.app-module::after { left: 45%; bottom: 12px; font-size: 8px; }
+}

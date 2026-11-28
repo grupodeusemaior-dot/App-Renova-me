@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#168bd0">
+  <meta name="description" content="Renova-me Kids: histórias para ler, aprender e guardar no coração. Três livros infantis com leituras diárias.">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Renova-me Kids</title>
+<style>
+.module-home-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 40px;
+  margin: 0 0 16px;
+  padding: 9px 15px;
+  border: 1px solid rgba(255,255,255,.45);
+  border-radius: 999px;
+  background: rgba(12, 42, 63, .92);
+  color: #fff;
+  box-shadow: 0 5px 16px rgba(0,0,0,.15);
+  text-decoration: none;
+  font: 700 13px/1.2 Arial, sans-serif;
+  letter-spacing: .01em;
+  transition: transform .2s ease, background .2s ease;
+}
+.module-home-link span { color: #f2cf80; font-size: 18px; line-height: .8; }
+.module-home-link:hover, .module-home-link:focus-visible { background: #1c5877; transform: translateY(-1px); }
+.module-home-link:focus-visible { outline: 3px solid #e9c36e; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .module-home-link { min-height: 38px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; }
+}
+</style>
+
+</head>
+<body>
+<header class="topbar">
+    <a class="module-home-link" id="moduleHomeLink" href="../../index.html"><span aria-hidden="true">←</span> Voltar ao menu principal</a>
+    <a class="brand" href="./" aria-label="Renova-me Kids - início">
+      <img src="./icon-192.png" alt="" class="brand-logo">
+      <span><strong>RENOVA-ME <b>KIDS</b></strong><small>Histórias para ler, aprender e crescer com Deus</small></span>
+    </a>
+  </header>
+  <main>
+    <section id="home" class="home-view">
+      <section class="welcome">
+        <img class="hero-image" src="./imagens/hero-renovame-kids.png" alt="Renova-me Kids: um menino e um robô sorridentes lendo um livro em um jardim colorido">
+        <div class="welcome-message">
+          <p class="eyebrow">UM NOVO DIA, UMA NOVA DESCOBERTA</p>
+          <h1>Que história vamos <span>descobrir hoje?</span></h1>
+          <p class="welcome-copy">Abra um livro, encontre uma aventura e descubra ensinamentos para levar no coração.</p>
+          <div class="today-pill"><span class="today-dot"></span><span id="homeDate"></span></div>
+        </div>
+      </section>
+      <section class="library">
+        <div class="section-heading"><div><p class="eyebrow">TRÊS LIVROS ESPECIAIS</p><h2>Escolha sua leitura!</h2></div><span class="heading-star">🌈</span></div>
+        <div id="moduleGrid" class="module-grid" aria-live="polite"><div class="loading">Preparando os livros… ✨</div></div>
+      </section>
+      <p class="home-note">Todos os dias tem uma nova leitura esperando por você. E os outros capítulos continuam aqui para visitar quando quiser!</p>
+    </section>
+    <section id="reader" class="reader-view" hidden>
+      <button id="backBtn" class="back-btn">← Voltar aos livros</button>
+      <div class="reader-book-cover"><img id="readerCover" src="" alt="Capa do livro"><div class="reader-book-meta"><p class="eyebrow" id="readerModuleLabel">LIVRO</p><h1 id="bookTitle">Título do livro</h1><p class="date-label" id="dateLabel"></p></div></div>
+      <article class="reading-card">
+        <div class="reading-tools"><span class="reading-tag">✨ HORA DA HISTÓRIA</span><div class="font-tools" aria-label="Tamanho das letras"><button id="smaller" aria-label="Diminuir letras">A−</button><button id="larger" aria-label="Aumentar letras">A+</button></div></div>
+        <h2 id="storyTitle" class="story-title"></h2>
+        <div id="content" class="reading-content"></div>
+        <div class="reader-footer-art">⭐ <span>Continue descobrindo!</span> ⭐</div>
+      </article>
+      <nav class="navigation" aria-label="Navegação entre leituras"><button id="prevBtn" class="nav-btn previous">← Anterior</button><span id="count" class="count-label">Leitura 1 de 1</span><button id="nextBtn" class="nav-btn next">Próxima →</button></nav>
+      <button id="todayBtn" class="today-btn">☀️ Voltar para a leitura de hoje</button>
+      <p class="reader-hint">Você pode passear por todos os textos deste livro usando os botões de navegação.</p>
+    </section>
+  </main>
+  <footer><img src="./icon-192.png" alt="" class="footer-logo"><strong>Renova-me Kids</strong><span>Histórias para ler, aprender e guardar no coração.</span><small>Uma iniciativa Renova-me Deus Meu</small></footer>
+  <script src="./app.js" defer></script>
+</body>
+</html>

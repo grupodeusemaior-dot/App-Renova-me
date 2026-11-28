@@ -1,4 +1,4 @@
-const VERSION = 'renova-me-pwa-v10-acessibilidade-navegacao';
+const VERSION = 'renova-me-pwa-v11-modulos-integrados';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/style.css', './js/app.js',
   './js/catalogo-biblia.js', './Logo-Renova-me.jpg', './assets/capa-app.png',
@@ -6,6 +6,12 @@ const CORE = [
   './Bíblia.png', './Sermões.png', './Liturgias.png', './Devocional.png', './Caixinha das Promessas.png',
   './Ver a Jesus.png', './Caminhar com Cristo.png', './Preciosa.png', './Preciosa e Segura.png',
   './LogodoChamadosparaServir.png',
+  './apps/devocionais-toda-a-escritura/index.html',
+  './apps/renova-me-kids/index.html',
+  './apps/vinde-a-mim/index.html',
+  './apps/devocionais-toda-a-escritura/icons/capa-app.jpg',
+  './apps/renova-me-kids/imagens/hero-renovame-kids.png',
+  './apps/vinde-a-mim/assets/vinde-a-mim-icon.png',
   './imagens/formados-para-amar/Formados-para-Amar.png',
   './imagens/formados-para-amar/Formados-para-Amar-alternativa.png',
   './imagens/formados-para-amar/01-Para-Conquista-la-com-Honra.png',
