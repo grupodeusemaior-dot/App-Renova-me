@@ -504,7 +504,21 @@ function renderChamadosBook(book, showContents = false) {
       if (typeof part !== "string" || !part.trim()) return;
       // Preserve intentional paragraph breaks, but join soft line wraps inside a sentence.
       const normalized = part.replace(/\r\n?/g, "\n").trim();
-      normalized.split(/\n\s*\n+/).map(text => text.replace(/\s*\n\s*/g, " ").replace(/[ \t]{2,}/g, " ").trim()).filter(Boolean).forEach(text => {
+      const blocks = normalized.split(/\n\s*\n+/).map(text =>
+        text.replace(/\s*\n\s*/g, " ").replace(/[ \t]{2,}/g, " ").trim()
+      ).filter(Boolean);
+      const paragraphs = [];
+      blocks.forEach(block => {
+        const previous = paragraphs[paragraphs.length - 1];
+        const startsList = /^([-•*]|\d+[.)])/.test(block);
+        const previousEndsSentence = /[.!?…:;”’"')\]]$/.test(previous || "");
+        if (previous && !previousEndsSentence && !startsList) {
+          paragraphs[paragraphs.length - 1] = `${previous} ${block}`;
+        } else {
+          paragraphs.push(block);
+        }
+      });
+      paragraphs.forEach(text => {
         const paragraph = document.createElement("p");
         paragraph.className = "reading-body chamados-paragraph";
         paragraph.textContent = text;

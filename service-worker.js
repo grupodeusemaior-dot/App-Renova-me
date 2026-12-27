@@ -1,4 +1,4 @@
-const VERSION = 'renova-me-pwa-v15-devocional-diario';
+const VERSION = 'renova-me-pwa-v16-chamados-servir';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/style.css', './js/app.js',
   './js/catalogo-biblia.js', './Logo-Renova-me.jpg', './assets/capa-app.png',
