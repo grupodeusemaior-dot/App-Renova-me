@@ -1,5 +1,12 @@
 const $=id=>document.getElementById(id);
-let chapters=[],filter="Todos",current=0,fontSize=1.28;
+let chapters=[],filter="Todos",current=0,fontSize=1.28,followingToday=false,lastDailyDate=null,dailyTimer=null;
+const DAILY_START=new Date(2026,10,2);
+function dayNumber(date){return Math.floor(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000)}
+function dailyIndex(total,date=new Date()){return total?((Math.max(0,dayNumber(date)-dayNumber(DAILY_START)))%total):0}
+function dateKey(){const date=new Date();return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`}
+function renderTodayCard(){const item=chapters[dailyIndex(chapters.length)];if(!item)return;$("todayTitle").textContent=item.titulo;$("todayReference").textContent=item.referencia||item.testamento||""}
+function scheduleDailyRefresh(){clearTimeout(dailyTimer);const now=new Date();const next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,2);dailyTimer=setTimeout(()=>refreshForNewDay(true),Math.max(1000,next-now))}
+function refreshForNewDay(force=false){if(!chapters.length||document.hidden)return;const today=dateKey();if(!force&&lastDailyDate===today)return;lastDailyDate=today;renderTodayCard();if(followingToday&&$("readerView")&&!$("readerView").hidden)openChapter(dailyIndex(chapters.length)+1,true);scheduleDailyRefresh()}
 const fontSaved=Number(localStorage.getItem("todaEscrituraFont"));
 if(fontSaved>=0.95&&fontSaved<=2.1)fontSize=fontSaved;
 document.documentElement.style.setProperty("--reading",fontSize+"rem");
@@ -9,7 +16,8 @@ async function init(){
   const r=await fetch("./dados/devocionais_toda_a_escritura.json");
   const data=await r.json();chapters=data.capitulos;
   renderList();
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("./service-worker.js").catch(()=>{});
+  lastDailyDate=dateKey();renderTodayCard();scheduleDailyRefresh();
+  if(!window.Capacitor?.isNativePlatform?.() && "serviceWorker" in navigator)navigator.serviceWorker.register("./service-worker.js").catch(()=>{});
  }catch(e){$("chapterList").innerHTML='<p class="empty">Não foi possível carregar as reflexões. Verifique sua conexão e atualize a página.</p>'}
 }
 function renderList(){
@@ -27,8 +35,8 @@ function renderList(){
  });
  $("chapterList").appendChild(frag);
 }
-function openChapter(num){
- current=num-1;const c=chapters[current];
+function openChapter(num,fromDaily=false){
+ current=num-1;followingToday=fromDaily;const c=chapters[current];
  $("homeView").hidden=true;$("readerView").hidden=false;$("moduleHomeLink").hidden=true;
  $("testamentLabel").textContent=c.testamento;$("numberLabel").textContent=`REFLEXÃO ${c.numero} DE 565`;
  $("chapterTitle").textContent=c.titulo;$("chapterReference").textContent=c.referencia;
@@ -45,4 +53,7 @@ $("backBtn").addEventListener("click",back);
 $("fontDown").addEventListener("click",()=>changeFont(-.1));$("fontUp").addEventListener("click",()=>changeFont(.1));
 $("prevBtn").addEventListener("click",()=>{if(current>0)openChapter(current)});
 $("nextBtn").addEventListener("click",()=>{if(current<chapters.length-1)openChapter(current+2)});
+$("todayButton").addEventListener("click",()=>openChapter(dailyIndex(chapters.length)+1,true));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshForNewDay()});
+window.addEventListener("focus",()=>refreshForNewDay());
 init();

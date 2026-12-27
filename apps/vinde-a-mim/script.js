@@ -6,7 +6,7 @@ const BOOKS = [
   {id:"uma-alianca-uma-graca-uma-historia",title:"Uma Aliança, Uma Graça, Uma História",file:"./dados/uma-alianca-uma-graca-uma-historia.json",description:"A fidelidade de Deus na história da redenção"}
 ];
 const $ = id => document.getElementById(id);
-const state={book:null,data:null,index:0,font:21,showPresentation:false};
+const state={book:null,data:null,index:0,font:21,showPresentation:false,dailyTimer:null,lastDailyDate:null};
 const FONT_STEPS=[18,19,20,21,22,23,24,25,26,27,28,29,30];
 const localDate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 const dayDiff=(a,b)=>{const [ay,am,ad]=a.split("-").map(Number),[by,bm,bd]=b.split("-").map(Number);return Math.floor((Date.UTC(by,bm-1,bd)-Date.UTC(ay,am-1,ad))/86400000)};
@@ -36,7 +36,9 @@ async function openBook(book){
     if(today>entry.lastDate)entry.lastDate=today;
     safeWrite("rdm-progress",progress);
     const unlocked=Math.min(state.data.capitulos.length-1,Math.max(0,dayDiff(entry.startDate,entry.lastDate)));
-    state.index=Math.min(state.data.capitulos.length-1,Math.max(0,entry.lastIndex||0));
+    state.index=unlocked;
+    state.lastDailyDate=today;
+    scheduleDailyRefresh();
     $("homeView").hidden=true;$("readerView").hidden=false;$("moduleHomeLink").hidden=true;setActiveNav("navRead");
     $("readerBookline").textContent=book.title.toUpperCase();
     $("presentationBtn").hidden=!state.data.apresentacao;
@@ -50,6 +52,28 @@ function currentUnlocked(){
   // Proteção local contra regressão da data. Sem backend, não há como impedir avanço manual do relógio.
   if(today>entry.lastDate){entry.lastDate=today;progress[state.book.id]=entry;safeWrite("rdm-progress",progress)}
   return Math.min(state.data.capitulos.length-1,Math.max(0,dayDiff(entry.startDate,entry.lastDate)));
+}
+// Atualiza a leitura quando o dia local muda, inclusive após retornar ao aplicativo.
+function refreshDailyContent(){
+  if(!state.book || !state.data) return;
+  const today=localDate();
+  if(state.lastDailyDate===today) return;
+  const unlocked=currentUnlocked();
+  state.lastDailyDate=today;
+  if(!state.showPresentation){
+    state.index=unlocked;
+    renderReader();
+  }
+}
+function scheduleDailyRefresh(){
+  clearTimeout(state.dailyTimer);
+  const now=new Date();
+  const nextMidnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,1);
+  const delay=Math.max(1000,nextMidnight.getTime()-now.getTime());
+  state.dailyTimer=setTimeout(()=>{
+    refreshDailyContent();
+    scheduleDailyRefresh();
+  },delay);
 }
 function renderReader(){
   currentUnlocked();
@@ -73,12 +97,13 @@ function renderReader(){
   if(progress[state.book.id]&&!state.showPresentation){progress[state.book.id].lastIndex=state.index;safeWrite("rdm-progress",progress)}
 }
 function goHome(){
+  clearTimeout(state.dailyTimer);
   $("readerView").hidden=true;$("homeView").hidden=false;$("moduleHomeLink").hidden=false;setActiveNav("navHome");
   state.book=null;state.data=null;state.showPresentation=false;
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function navigate(delta){
-  if(state.showPresentation){state.showPresentation=false;state.index=0;renderReader();return}
+  if(state.showPresentation){state.showPresentation=false;state.index=currentUnlocked();renderReader();return}
   const target=state.index+delta;
   if(target<0||target>=state.data.capitulos.length)return;
   state.index=target;renderReader();window.scrollTo({top:0,behavior:"smooth"});
@@ -110,11 +135,13 @@ function init(){
   $("connectionLabel").textContent=navigator.onLine?"Leituras serão armazenadas para uso offline após o primeiro carregamento.":"Você está offline.";
   window.addEventListener("online",()=>$("connectionLabel").textContent="Conectado · conteúdo preparado para uso offline");
   window.addEventListener("offline",()=>$("connectionLabel").textContent="Modo offline");
-  if("serviceWorker" in navigator&&location.protocol!=="file:"){
+  if(!window.Capacitor?.isNativePlatform?.() && "serviceWorker" in navigator&&location.protocol!=="file:"){
     navigator.serviceWorker.register("./service-worker.js").then(()=>$("connectionLabel").textContent="Aplicativo pronto para uso offline após o primeiro carregamento.")
       .catch(()=>$("connectionLabel").textContent="Não foi possível ativar o modo offline neste endereço.");
   }else if(location.protocol==="file:")$("connectionLabel").textContent="Use Live Server ou GitHub Pages para testar instalação e modo offline.";
   document.documentElement.style.setProperty("--reader-size",state.font+"px");
   setTimeout(()=>{$("launchSplash")?.classList.add("hide")},1050);
 }
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshDailyContent()});
+window.addEventListener("focus",()=>refreshDailyContent());
 document.addEventListener("DOMContentLoaded",init);

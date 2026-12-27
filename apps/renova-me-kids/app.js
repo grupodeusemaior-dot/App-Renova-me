@@ -64,4 +64,4 @@ $("larger").addEventListener("click", () => { fontSize = Math.min(40, fontSize +
 $("smaller").addEventListener("click", () => { fontSize = Math.max(18, fontSize - 2); document.documentElement.style.setProperty("--reading-size", `${fontSize}px`); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshForNewDay(); });
 loadCollections().catch(error => { const box = $("moduleGrid"); box.innerHTML = `<div class="loading error">Não conseguimos abrir os livros agora.<br><small>${error.message}</small><br>Confira se a pasta <strong>dados</strong> está junto dos arquivos do aplicativo.</div>`; });
-if ("serviceWorker" in navigator && location.protocol !== "file:") window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(console.warn));
+if (!window.Capacitor?.isNativePlatform?.() && "serviceWorker" in navigator && location.protocol !== "file:") window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(console.warn));

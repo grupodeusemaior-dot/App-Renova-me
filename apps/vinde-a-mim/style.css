@@ -77,3 +77,10 @@ button{font:inherit}
 /* Identidade do módulo Uma Aliança, Uma Graça, Uma História */
 .book-card:nth-child(5) .book-art{background:linear-gradient(145deg,#d8c7a1,#98754b 58%,#273d54);font-size:15px;letter-spacing:-.04em}
 .chapter-subtitle{margin-top:-8px!important;color:#648095!important;font-size:15px!important;font-style:italic;line-height:1.5}
+
+/* Versão 5 — alinhamento uniforme dos textos de leitura. */
+.reader-content p, .reader-content .chapter-subtitle, .reader-content .reading-paragraph {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}

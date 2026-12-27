@@ -47,3 +47,10 @@
   text-align-last: left;
   hyphens: auto;
 }
+
+/* Versão 5 — textos de leitura justificados em todos os livros infantis. */
+.reading-content p, .welcome-copy, .module-description, .reader-hint {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+}
