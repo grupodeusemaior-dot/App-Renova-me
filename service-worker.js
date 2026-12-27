@@ -1,4 +1,4 @@
-const VERSION = 'renova-me-pwa-v14-correcao-textos';
+const VERSION = 'renova-me-pwa-v15-devocional-diario';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/style.css', './js/app.js',
   './js/catalogo-biblia.js', './Logo-Renova-me.jpg', './assets/capa-app.png',
