@@ -168,7 +168,6 @@ footer img { object-fit:contain; border-radius:8px; background:#080808; padding:
 .chamados-lesson-link:hover { border-color:var(--gold); background:#fffdf8; }
 .chamados-lesson-link b { color:#9b7846; font-size:22px; }
 .chamados-field-label { margin:20px 0 8px; color:#9b7846; font:bold 12px Arial,sans-serif; letter-spacing:.08em; text-transform:uppercase; }
-.chamados-paragraph { white-space:pre-wrap; }
 .footer-actions { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px; }
 .footer-actions button, .footer-actions a {
   display:inline-block; padding:10px 18px; border:1px solid #c5a46b; border-radius:10px;
@@ -200,25 +199,7 @@ footer img { object-fit:contain; border-radius:8px; background:#080808; padding:
 .chamados-tools { display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; margin:12px 0; }
 .chamados-summary-title { color:var(--ink); margin:18px 0 8px; }
 .chamados-reading-card { line-height:1.75; }
-.chamados-paragraph { white-space:pre-wrap; }
 .chamados-book-image.image-failed { display:none; }
-
-.chamados-listen-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin: 14px 0 18px;
-  min-height: 44px;
-  padding: 10px 18px;
-  border: 1px solid var(--gold);
-  border-radius: 10px;
-  color: #fff8e9;
-  background: var(--navy);
-  font: bold 14px Arial, sans-serif;
-  cursor: pointer;
-}
-.chamados-listen-button:hover { background: var(--navy-2); }
-
 
 /* Atualização 2026-11 — cartões móveis uniformes e capas sem recorte */
 @media (max-width: 700px) {
@@ -326,13 +307,6 @@ footer img { object-fit:contain; border-radius:8px; background:#080808; padding:
   font-style:normal;
   margin-top:3px;
 }
-.audio-controls {
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin:12px 0 16px;
-}
-.audio-controls .nav-button { min-height:42px; }
 @media(max-width:700px) {
   .collection-grid { grid-template-columns:1fr; gap:14px; }
   .collection-card { width:100%; }
@@ -450,4 +424,31 @@ footer img { object-fit:contain; border-radius:8px; background:#080808; padding:
   .category-card.app-module .card-content strong { font-size: clamp(17px,4.7vw,21px); }
   .category-card.app-module .card-content small { font-size: 11px; margin-top: 6px; }
   .category-card.app-module::after { left: 45%; bottom: 12px; font-size: 8px; }
+}
+
+/* Padronização do alinhamento sem hifenização automática no meio das palavras. */
+#viewPanel .view-content p,
+#viewPanel .view-content li,
+#viewPanel .view-content blockquote,
+#viewPanel .view-content .reading-body,
+#viewPanel .view-content .bible-text p,
+#viewPanel .view-content .chamados-paragraph,
+#viewContent .chamados-paragraph {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: none !important;
+  -webkit-hyphens: none !important;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+
+/* Chamados para Servir: evitar espaços artificiais causados pela justificação em telas estreitas. */
+#viewPanel .view-content .chamados-paragraph,
+#viewContent .chamados-paragraph {
+  white-space: normal !important;
+  text-align: left !important;
+  text-align-last: left !important;
+  overflow-wrap: normal;
+  word-break: normal;
 }

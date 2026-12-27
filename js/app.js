@@ -25,7 +25,7 @@ const datasets = {
   liturgias: ["001_a_020", "021_a_040", "041_a_060", "061_a_080", "081_a_100", "101_a_115"].map(r => `${ROOT}/LiturgiasJSON/liturgias_${r}.json`)
 };
 
-const state = { items: [], index: 0, book: null, bibleData: null, testament: null, dailyTimer: null, currentDailyType: null, currentCollection: null, speechText: null };
+const state = { items: [], index: 0, book: null, bibleData: null, testament: null, dailyTimer: null, currentDailyType: null, currentCollection: null, lastDailyDate: null };
 const grid = document.getElementById("categoryGrid");
 const panel = document.getElementById("viewPanel");
 const title = document.getElementById("viewTitle");
@@ -61,6 +61,10 @@ function dailyIndex(total) {
 function formatToday() {
   return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date());
 }
+function localDateKey() {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+}
 function scheduleDailyRefresh(type, heroImage = null) {
   clearTimeout(state.dailyTimer);
   const now = new Date();
@@ -68,10 +72,42 @@ function scheduleDailyRefresh(type, heroImage = null) {
   state.dailyTimer = setTimeout(() => {
     if (state.currentDailyType === type && state.items.length) {
       state.index = dailyIndex(state.items.length);
+      state.lastDailyDate = localDateKey();
       renderItem(type, heroImage, type === 'sermoes' || type === 'liturgias');
+      if (type === 'promessas' && state.currentCollection) {
+        content.append(makeButton('← Sair desta caixinha e ver as demais', openPromises, 'collection-exit-button'));
+      }
     }
     scheduleDailyRefresh(type, heroImage);
   }, Math.max(1000, nextMidnight.getTime() - now.getTime()));
+}
+function refreshDailyOnResume() {
+  if (document.hidden || !state.currentDailyType || !state.items.length) return;
+  const today = localDateKey();
+  if (state.lastDailyDate === today) return;
+  state.lastDailyDate = today;
+  const type = state.currentDailyType;
+  if (type === 'chamados' && chamadosCurrentBook && chamadosRecords.length) {
+    state.index = dailyIndex(chamadosRecords.length);
+    renderChamadosBook(chamadosCurrentBook, false);
+    scheduleChamadosRefresh();
+    return;
+  }
+  if (type === 'formados' && formadosCurrentBook && formadosRecords.length) {
+    state.index = dailyIndex(formadosRecords.length);
+    renderFormadosBook(formadosCurrentBook, false);
+    scheduleFormadosRefresh();
+    return;
+  }
+  if (['sermoes', 'liturgias', 'devocionais', 'promessas'].includes(type)) {
+    state.index = dailyIndex(state.items.length);
+    const image = type === 'promessas' ? state.currentCollection?.image || null : null;
+    renderItem(type, image, type === 'sermoes' || type === 'liturgias');
+    if (type === 'promessas' && state.currentCollection) {
+      content.append(makeButton('← Sair desta caixinha e ver as demais', openPromises, 'collection-exit-button'));
+    }
+    scheduleDailyRefresh(type, image);
+  }
 }
 function resolveDataUrl(path) {
   // Aceita tanto caminhos antigos com prefixo Dados_JSON/ quanto caminhos
@@ -146,8 +182,6 @@ function addNavigation(onPrevious, onNext, previousLabel = "← Anterior", nextL
   nav.append(previous, count, next); content.append(nav);
 }
 function renderItem(type, heroImage = null, showSummary = false) {
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  state.speechText = null;
   const item = state.items[state.index];
   if (!item) { message("Esta coleção ainda não possui registros para exibir.", "warning"); return; }
   content.replaceChildren();
@@ -168,60 +202,6 @@ function renderItem(type, heroImage = null, showSummary = false) {
   if (reference) { const ref = document.createElement("p"); ref.className = "reading-reference"; ref.textContent = reference; card.append(ref); }
   const body = document.createElement("div"); body.className = "reading-body";
   const rawText = item.conteudo || item.mensagem || item.licao || item.texto || "";
-  // Leitura em voz alta usa a voz instalada no próprio navegador/sistema.
-  // Disponível somente nos módulos solicitados: promessas, devocionais e sermões.
-  if (["promessas", "devocionais", "sermoes"].includes(type)) {
-    const controls = document.createElement("div");
-    controls.className = "audio-controls";
-    const spokenText = [item.titulo, reference, item.secao, rawText].filter(Boolean).join(". ");
-    const supported = ("speechSynthesis" in window) && typeof SpeechSynthesisUtterance !== "undefined";
-    const speakButton = document.createElement("button");
-    speakButton.type = "button"; speakButton.className = "nav-button listen-button";
-    speakButton.textContent = "🔊 Ouvir texto";
-    speakButton.setAttribute("aria-label", "Ouvir texto em voz alta");
-    if (type === "sermoes") {
-      const pauseButton = document.createElement("button");
-      pauseButton.type = "button"; pauseButton.className = "nav-button"; pauseButton.textContent = "Ⅱ Pausar";
-      const resumeButton = document.createElement("button");
-      resumeButton.type = "button"; resumeButton.className = "nav-button"; resumeButton.textContent = "▶ Continuar";
-      const stopButton = document.createElement("button");
-      stopButton.type = "button"; stopButton.className = "nav-button"; stopButton.textContent = "■ Parar";
-      const resetAudioLabel = () => { speakButton.textContent = "🔊 Ouvir texto"; };
-      speakButton.addEventListener("click", () => {
-        if (!supported) { message("Este navegador ou dispositivo não oferece leitura em voz alta. No Android, use o Chrome atualizado e instale uma voz em português nas configurações de texto para fala.", "warning"); return; }
-        const speech = window.speechSynthesis;
-        speech.cancel();
-        const utterance = new SpeechSynthesisUtterance(spokenText);
-        utterance.lang = "pt-BR"; utterance.rate = 0.95;
-        const voices = speech.getVoices();
-        const ptVoice = voices.find(v => /^pt-BR$/i.test(v.lang)) || voices.find(v => /^pt/i.test(v.lang));
-        if (ptVoice) utterance.voice = ptVoice;
-        utterance.onend = resetAudioLabel; utterance.onerror = resetAudioLabel;
-        state.speechText = utterance; speakButton.textContent = "■ Áudio em reprodução";
-        speech.speak(utterance);
-      });
-      pauseButton.addEventListener("click", () => { if (supported && window.speechSynthesis.speaking && !window.speechSynthesis.paused) window.speechSynthesis.pause(); });
-      resumeButton.addEventListener("click", () => { if (supported && window.speechSynthesis.paused) window.speechSynthesis.resume(); });
-      stopButton.addEventListener("click", () => { if (supported) window.speechSynthesis.cancel(); state.speechText = null; resetAudioLabel(); });
-      [pauseButton,resumeButton,stopButton].forEach(b => { b.disabled = !supported; controls.append(b); });
-    } else {
-      speakButton.addEventListener("click", () => {
-        if (!supported) { message("Este navegador ou dispositivo não oferece leitura em voz alta. Experimente abrir o aplicativo em outro navegador atualizado.", "warning"); return; }
-        const speech = window.speechSynthesis;
-        if (speech.speaking || speech.paused) { speech.cancel(); speakButton.textContent = "🔊 Ouvir texto"; state.speechText = null; return; }
-        speech.cancel();
-        const utterance = new SpeechSynthesisUtterance(spokenText);
-        utterance.lang = "pt-BR"; utterance.rate = 0.95;
-        const voices = speech.getVoices();
-        const ptVoice = voices.find(v => /^pt-BR$/i.test(v.lang)) || voices.find(v => /^pt/i.test(v.lang));
-        if (ptVoice) utterance.voice = ptVoice;
-        utterance.onend = () => { speakButton.textContent = "🔊 Ouvir texto"; state.speechText = null; };
-        utterance.onerror = () => { speakButton.textContent = "🔊 Ouvir texto"; state.speechText = null; };
-        state.speechText = utterance; speakButton.textContent = "■ Parar áudio"; speech.speak(utterance);
-      });
-    }
-    controls.prepend(speakButton); card.append(controls);
-  }
   rawText.split(/\n\s*\n/).filter(Boolean).forEach(paragraph => { const p = document.createElement("p"); p.textContent = paragraph; body.append(p); });
   if (!rawText && item.inspiracao_biblica && !reference) { const p = document.createElement("p"); p.textContent = item.inspiracao_biblica; body.append(p); }
   if (item.secao) { const section = document.createElement("p"); section.className = "reading-section"; section.textContent = item.secao; card.append(section); }
@@ -266,6 +246,7 @@ async function openSequential(type) {
     state.items = await loadMany(datasets[type]);
     if (!state.items.length) throw new Error("Os arquivos foram encontrados, mas não contêm registros reconhecidos.");
     state.index = dailyIndex(state.items.length);
+    state.lastDailyDate = localDateKey();
     const withSummary = type === "sermoes" || type === "liturgias";
     renderItem(type, null, withSummary);
     scheduleDailyRefresh(type);
@@ -301,6 +282,7 @@ async function openCollection(collection) {
     state.items = extractRecords(data).sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0));
     if (!state.items.length) throw new Error("A coleção não contém textos reconhecidos.");
     state.index = dailyIndex(state.items.length);
+    state.lastDailyDate = localDateKey();
     renderItem("promessas", collection.image);
     content.append(makeButton("← Sair desta caixinha e ver as demais", openPromises, "collection-exit-button"));
     scheduleDailyRefresh("promessas", collection.image);
@@ -443,6 +425,7 @@ async function openChamadosBook(book, showContents = false) {
     chamadosRecords = extractRecords(data).sort((a,b) => Number(a.numero || 0) - Number(b.numero || 0));
     if (!chamadosRecords.length) throw new Error("O livro não contém textos reconhecidos.");
     state.items = chamadosRecords;
+    state.lastDailyDate = localDateKey();
     state.index = showContents ? 0 : dailyIndex(chamadosRecords.length);
     renderChamadosBook(book, showContents);
     scheduleChamadosRefresh();
@@ -460,6 +443,7 @@ function scheduleChamadosRefresh() {
   state.dailyTimer = setTimeout(() => {
     if (state.currentDailyType === "chamados" && chamadosCurrentBook && chamadosRecords.length) {
       state.index = dailyIndex(chamadosRecords.length);
+      state.lastDailyDate = localDateKey();
       renderChamadosBook(chamadosCurrentBook, false);
     }
     if (state.currentDailyType === "chamados") scheduleChamadosRefresh();
@@ -518,60 +502,16 @@ function renderChamadosBook(book, showContents = false) {
     card.append(label);
     (Array.isArray(value) ? value : [value]).forEach(part => {
       if (typeof part !== "string" || !part.trim()) return;
-      const paragraph = document.createElement("p");
-      paragraph.className = "reading-body chamados-paragraph";
-      paragraph.textContent = part;
-      card.append(paragraph);
+      // Preserve intentional paragraph breaks, but join soft line wraps inside a sentence.
+      const normalized = part.replace(/\r\n?/g, "\n").trim();
+      normalized.split(/\n\s*\n+/).map(text => text.replace(/\s*\n\s*/g, " ").replace(/[ \t]{2,}/g, " ").trim()).filter(Boolean).forEach(text => {
+        const paragraph = document.createElement("p");
+        paragraph.className = "reading-body chamados-paragraph";
+        paragraph.textContent = text;
+        card.append(paragraph);
+      });
     });
   });
-  // Leitura em voz alta do conteúdo completo do texto atual.
-  const listen = document.createElement("button");
-  listen.type = "button";
-  listen.className = "nav-button listen-button chamados-listen-button";
-  listen.textContent = "🔊 Ouvir leitura";
-  listen.setAttribute("aria-label", "Ouvir leitura do texto atual");
-  const spokenParts = [
-    item.titulo,
-    item.subtitulo,
-    item.versiculo,
-    item.versiculo_chave,
-    item.leitura,
-    item.reflexao,
-    item.reflexao_introdutoria,
-    item.pratica_no_trabalho,
-    item.aplicacao,
-    item.exame_pessoal,
-    item.oracao,
-    item.reflexao_final,
-    ...(Array.isArray(item.conteudo) ? item.conteudo : [item.conteudo])
-  ];
-  const spokenText = spokenParts
-    .flatMap(value => Array.isArray(value) ? value : [value])
-    .filter(value => typeof value === "string" && value.trim())
-    .join(". ");
-  listen.addEventListener("click", () => {
-    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-      message("Este navegador não oferece leitura em voz alta. Experimente usar Chrome ou Edge atualizado.", "warning");
-      return;
-    }
-    const speech = window.speechSynthesis;
-    if (speech.speaking || speech.paused) {
-      speech.cancel();
-      listen.textContent = "🔊 Ouvir leitura";
-      state.speechText = null;
-      return;
-    }
-    speech.cancel();
-    const utterance = new SpeechSynthesisUtterance(spokenText);
-    utterance.lang = "pt-BR";
-    utterance.rate = 0.95;
-    utterance.onend = () => { listen.textContent = "🔊 Ouvir leitura"; state.speechText = null; };
-    utterance.onerror = () => { listen.textContent = "🔊 Ouvir leitura"; state.speechText = null; };
-    state.speechText = utterance;
-    listen.textContent = "■ Parar áudio";
-    speech.speak(utterance);
-  });
-  card.append(listen);
   content.append(card);
 
   const nav = document.createElement("div");
@@ -658,7 +598,7 @@ async function openFormadosBook(book, showContents=false) {
     const data=await loadJson(book.file);
     formadosRecords=extractRecords(data).slice().sort((a,b)=>Number(a.numero||0)-Number(b.numero||0));
     if(!formadosRecords.length) throw new Error("O livro não contém textos reconhecidos.");
-    state.items=formadosRecords; state.index=showContents?0:dailyIndex(formadosRecords.length);
+    state.items=formadosRecords; state.lastDailyDate=localDateKey(); state.index=showContents?0:dailyIndex(formadosRecords.length);
     renderFormadosBook(book,showContents); scheduleFormadosRefresh();
   } catch(error) {
     content.replaceChildren(); message(`Não foi possível abrir ${book.title}: ${error.message}`,"error");
@@ -667,7 +607,7 @@ async function openFormadosBook(book, showContents=false) {
 }
 function scheduleFormadosRefresh() {
   clearTimeout(state.dailyTimer); const now=new Date(); const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,1);
-  state.dailyTimer=setTimeout(()=>{if(state.currentDailyType==="formados"&&formadosCurrentBook&&formadosRecords.length){state.index=dailyIndex(formadosRecords.length);renderFormadosBook(formadosCurrentBook,false);} if(state.currentDailyType==="formados")scheduleFormadosRefresh();},Math.max(1000,midnight.getTime()-now.getTime()));
+  state.dailyTimer=setTimeout(()=>{if(state.currentDailyType==="formados"&&formadosCurrentBook&&formadosRecords.length){state.index=dailyIndex(formadosRecords.length);state.lastDailyDate=localDateKey();renderFormadosBook(formadosCurrentBook,false);} if(state.currentDailyType==="formados")scheduleFormadosRefresh();},Math.max(1000,midnight.getTime()-now.getTime()));
 }
 function renderFormadosBook(book,showContents=false) {
   content.replaceChildren(); const tools=document.createElement("div"); tools.className="chamados-tools";
@@ -681,11 +621,18 @@ function renderFormadosBook(book,showContents=false) {
   const heading=document.createElement("h3");heading.textContent=item.titulo||"Leitura";card.append(stamp,kicker,heading);
   const labels={texto_base:"Texto base",acao_pratica:"Ação prática",cuidado_com_a_carne:"Cuidado com a carne",observacao_renova_me_deus_meu:"Observação Renova-me Deus Meu",referencia:"Referência bíblica",versiculo:"Versículo",enfase_teologica:"Ênfase teológica",enfase_pastoral_masculina:"Ênfase pastoral masculina",enfase_pratica:"Ênfase prática",reflexao:"Reflexão",aplicacao_pratica:"Aplicação prática"};
   const excluded=new Set(["identificador","numero","titulo","texto_integral","texto_original"]);
-  Object.entries(item).forEach(([key,value])=>{if(excluded.has(key)||value==null||value==="")return;const label=document.createElement("h4");label.className="chamados-field-label";label.textContent=labels[key]||key.replaceAll("_"," ");card.append(label);(Array.isArray(value)?value:[value]).forEach(part=>{if(typeof part!=="string"||!part.trim())return;const p=document.createElement("p");p.className="reading-body chamados-paragraph";p.textContent=part;card.append(p);});});
-  const listen=document.createElement("button");listen.type="button";listen.className="nav-button listen-button chamados-listen-button";listen.textContent="🔊 Ouvir leitura";
-  const spokenText=[item.titulo,...Object.entries(item).filter(([k])=>!excluded.has(k)).map(([,v])=>v)].flatMap(v=>Array.isArray(v)?v:[v]).filter(v=>typeof v==="string"&&v.trim()).join(". ");
-  listen.addEventListener("click",()=>{if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){message("Este navegador não oferece leitura em voz alta. Experimente usar Chrome ou Edge atualizado.","warning");return;}const speech=window.speechSynthesis;if(speech.speaking||speech.paused){speech.cancel();listen.textContent="🔊 Ouvir leitura";return;}speech.cancel();const utterance=new SpeechSynthesisUtterance(spokenText);utterance.lang="pt-BR";utterance.rate=.95;utterance.onend=()=>listen.textContent="🔊 Ouvir leitura";utterance.onerror=()=>listen.textContent="🔊 Ouvir leitura";listen.textContent="■ Parar áudio";speech.speak(utterance);});
-  card.append(listen);content.append(card);
+  Object.entries(item).forEach(([key,value])=>{
+    if(excluded.has(key)||value==null||value==="")return;
+    const label=document.createElement("h4");label.className="chamados-field-label";label.textContent=labels[key]||key.replaceAll("_"," ");card.append(label);
+    (Array.isArray(value)?value:[value]).forEach(part=>{
+      if(typeof part!=="string"||!part.trim())return;
+      const normalized=part.replace(/\r\n?/g,"\n").trim();
+      normalized.split(/\n\s*\n+/).map(text=>text.replace(/\s*\n\s*/g," ").replace(/[ \t]{2,}/g," ").trim()).filter(Boolean).forEach(text=>{
+        const p=document.createElement("p");p.className="reading-body chamados-paragraph";p.textContent=text;card.append(p);
+      });
+    });
+  });
+content.append(card);
   const nav=document.createElement("div");nav.className="reading-nav";const prev=document.createElement("button");prev.type="button";prev.className="nav-button";prev.textContent="← Anterior";prev.disabled=state.index===0;prev.addEventListener("click",()=>{state.index--;renderFormadosBook(book);});
   const count=document.createElement("span");count.className="reading-count";count.textContent=`${state.index+1} de ${formadosRecords.length}`;
   const next=document.createElement("button");next.type="button";next.className="nav-button primary";next.textContent="Próximo →";next.disabled=state.index>=formadosRecords.length-1;next.addEventListener("click",()=>{state.index++;renderFormadosBook(book);});nav.append(prev,count,next);content.append(nav);
@@ -732,3 +679,8 @@ document.getElementById("menuButton").addEventListener("click", event => {
   grid.hidden = !expanded; panel.hidden = true;
 });
 if (location.hash && actions[location.hash.slice(1)]) actions[location.hash.slice(1)]();
+
+
+// Recalcula a leitura diária ao retornar do segundo plano ou reabrir a janela.
+document.addEventListener('visibilitychange', refreshDailyOnResume);
+window.addEventListener('focus', refreshDailyOnResume);

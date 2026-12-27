@@ -1,4 +1,4 @@
-const VERSION = 'renova-me-pwa-v11-modulos-integrados';
+const VERSION = 'renova-me-pwa-v12-versao-9';
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/style.css', './js/app.js',
   './js/catalogo-biblia.js', './Logo-Renova-me.jpg', './assets/capa-app.png',
